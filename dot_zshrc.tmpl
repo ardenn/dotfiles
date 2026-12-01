@@ -64,7 +64,7 @@ export PATH="$PATH:$GOPATH/bin"
 {{- end }}
 
 # Set default editor
-export EDITOR=/bin/nano
+export EDITOR=$(command -v hx || echo /bin/nano)
 
 {{- if eq .machineType "workstation" }}
 # Add platform tools to path
