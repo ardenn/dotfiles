@@ -39,10 +39,14 @@ fmt_tok() {
     else if (n >= 1000) { printf "%dk\n", n/1000 }
     else print n }'
 }
-ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size // empty')
+# Effective window: used_percentage is relative to it, so derive it from input tokens (needs pct >= 10 for accuracy)
 size_s=""
-if [ -n "$ctx_size" ] && [ "$ctx_size" -gt 0 ] 2>/dev/null; then
-  size_s=" of $(fmt_tok "$ctx_size")"
+ctx_in=$(echo "$input" | jq -r '.context_window.total_input_tokens // empty')
+if [ -n "$pct" ] && [ -n "$ctx_in" ] && awk -v p="$pct" 'BEGIN{exit !(p >= 10)}'; then
+  eff=$(awk -v n="$ctx_in" -v p="$pct" 'BEGIN{printf "%d", n*100/p}')
+  # Round to the nearest 50k so rounding noise in the percentage does not make the figure jitter
+  eff=$(awk -v e="$eff" 'BEGIN{printf "%d", int(e/50000+0.5)*50000}')
+  [ "$eff" -gt 0 ] && size_s=" of $(fmt_tok "$eff")"
 fi
 
 if [ -n "$pct" ]; then
