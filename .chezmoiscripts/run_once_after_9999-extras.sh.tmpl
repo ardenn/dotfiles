@@ -131,7 +131,8 @@ printf "  [ ]  Log in to GNOME     -  extensions activate on first session\n"
 printf "  [ ]  systemctl --user status podman.socket\n"
 {{- end }}
 {{- if eq .nasRole "host" }}
-printf "  [ ]  sudo mount -a  (after storage script runs)\n"
+printf "  [ ]  sudo mount -a  (after merging fstab from ~/sycamore/host/sycamore)\n"
+printf "  [ ]  sudo ~/sycamore/host/sycamore/install.sh\n"
 printf "  [ ]  sudo exportfs -v  (verify NFS exports)\n"
 {{- end }}
 {{- if eq .nasRole "client" }}

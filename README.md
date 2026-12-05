@@ -37,7 +37,7 @@ Scripts run in order. Steps marked **W** are workstation-only, **S** are server-
 | 6W | `after_89` | Deploys Tailscale + Mullvad nftables firewall rules |
 | 7W | `after_90` | Installs JetBrains Mono and Nerd Fonts Symbols |
 | 8W | `after_91` | Registers the sycamore NFS share in `/etc/fstab` |
-| 9S | `after_92` | Prints storage reference (fstab, mergerfs, NFS exports) |
+| 9S | `after_92` | Points to the homelab repo's storage and host config (fstab, exports, install.sh) |
 | 10 | `after_9999` | Enables SSH service, generates ed25519 keypair |
 | 10W | `after_9999` | Configures Bluetooth, prints workstation checklist |
 | 10S | `after_9999` | Enables linger, podman socket, podman-restart, Cockpit |
@@ -83,8 +83,9 @@ sudo mount -a          # after configuring /etc/fstab (see storage reference abo
 sudo exportfs -v       # verify NFS exports
 ```
 
-The storage reference script (`after_92`) prints the expected fstab and `/etc/exports` entries
-with the current disk IDs and subnets. Adjust for your hardware before running `mount -a`.
+The storage script (`after_92`) points to `~/sycamore/host/sycamore/` in the homelab repo, which tracks the fstab and
+`/etc/exports` entries and installs the rest of the host's root-level config. Adjust disk IDs and subnets for your
+hardware before running `mount -a`.
 
 ## Keeping things current
 
