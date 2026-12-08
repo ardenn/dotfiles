@@ -11,9 +11,7 @@ Hosts and how each is managed:
 |---|---|---|---|---|
 | sycamore | rootless podman + compose CLI | `~/sycamore/<stack>` | Arcane API (env `Sycamore`) | Arcane API, except Quadlet stacks (`traefik`, `arcane`) and Quadlet jobs |
 | willow | rootless podman + compose CLI | `~/sycamore/willow/<stack>` | Arcane API (env `Willow`) | Arcane API, except Quadlet stacks (`arcaneagent`) |
-| racknerd | rootless Docker (`ssh ubuntu@racknerd`) | `~/netbird`, `~/beszel` | `scripts/docker-updates.sh` | SSH |
-
-Arcane lists a `Racknerd` environment; it is stale and not used. Never manage racknerd through Arcane.
+| racknerd | rootless Docker (`ssh ubuntu@racknerd`) | `~/sycamore/racknerd/<stack>` | Arcane API (env `Racknerd`) | Arcane API, except `arcaneagent` |
 
 Scripts live in `scripts/` next to this file and run from samaritan. They read the Arcane API key from
 `~/.config/arcane/api-key` (perms: environments:list, image-updates:check/read, projects:list/read/deploy,
@@ -25,17 +23,20 @@ images:list/read).
   stop and ask before upgrading that stack. Everything else proceeds without asking.
 - **Always upgrade whole stacks** (`compose pull && compose up -d`, or Arcane's project `pull` + `up`), never single
   services or images.
-- **Arcane cannot update itself or its agent**, so both are Quadlets (below): `arcane/arcane.container`
-  (`ghcr.io/getarcaneapp/manager:v3`) on sycamore and `willow/arcaneagent/arcane-agent.container`
-  (`ghcr.io/getarcaneapp/agent:v3`) on willow. Since v3:
+- **Arcane cannot update itself or its agents**, so the manager and willow's agent are Quadlets (below):
+  `arcane/arcane.container` (`ghcr.io/getarcaneapp/manager:v3`) on sycamore and
+  `willow/arcaneagent/arcane-agent.container` (`ghcr.io/getarcaneapp/agent:v3`) on willow. Racknerd's agent
+  (`racknerd/arcaneagent/compose.yaml`, same image) is a compose project that Arcane lists and checks, but it is
+  upgraded over SSH, never through Arcane, since deploying it would cut the agent off mid-deploy. Since v3:
   - Every Arcane setting is an `ARCANE_`-prefixed env var, in the Quadlet or the host-only `.env` beside it. Arcane
     refuses to start if it finds a legacy unprefixed name, so check new settings from release notes against this.
   - The agent has no HTTP listener, published port or health check; it only dials out to the manager. It connects over
     gRPC through Traefik's `arcane-grpc` router (gRPC content type → `h2c://arcane:3552`) and falls back to websocket
     after 10s if that route breaks.
   - The API calls environments `agents` (`/api/agents/{id}/...`); `scripts/arcane-*.sh` already use the v3 routes.
-  - If the agent can't authenticate after an upgrade (Willow stays `pending`, manager logs ask for re-enrolment), the
-    user generates a new enrolment token in the Arcane UI and puts it in willow's `.env` as `ARCANE_AGENT_TOKEN`.
+  - If an agent can't authenticate after an upgrade (its environment stays `pending`, manager logs ask for
+    re-enrolment), the user generates a new enrolment token in the Arcane UI and puts it in that host's agent `.env`
+    as `ARCANE_AGENT_TOKEN`.
     Don't create tokens through the API yourself.
 - **Quadlet stacks** (`<stack>/*.container`, run with `~/sycamore/quadlet.sh`) are invisible to Arcane's update
   check and are upgraded by `podman auto-update`. `podman-auto-update.timer` stays disabled so nothing updates before
@@ -60,10 +61,12 @@ images:list/read).
 ## Procedure
 
 1. **Find updates.**
-   - `scripts/arcane-updates.sh --check` — forces a registry check on sycamore and willow, then prints one TSV row per
-     service with an update or check error: host, project, status, service, image, update type.
-   - `scripts/docker-updates.sh ubuntu@racknerd` — racknerd's local digests vs. the registry (looked up from
-     samaritan, since racknerd's anonymous Docker Hub quota is often exhausted). `ratelimited` means retry later.
+   - `scripts/arcane-updates.sh --check` — forces a registry check on every enabled environment (sycamore, willow,
+     racknerd), then prints one TSV row per service with an update or check error: host, project, status, service,
+     image, update type.
+   - Racknerd's agent checks the registry anonymously, and its Docker Hub quota is often exhausted. If its rows show
+     check errors, `scripts/docker-updates.sh ubuntu@racknerd` compares its local digests with the registry from
+     samaritan instead. `ratelimited` there means retry later.
    - Quadlet stacks: `ssh <sycamore|willow> podman auto-update --dry-run --format '{{.Unit}} {{.Image}} {{.Updated}}'`
      (`pending` means an update is available). Resolve versions with `image-versions.sh` as usual.
    - Quadlet jobs: `scripts/quadlet-job-updates.sh <sycamore|willow>` prints `current`, `update` or `error` per job
@@ -92,8 +95,8 @@ images:list/read).
    applies. If nothing applicable is breaking, proceed; otherwise wait for approval on those stacks.
 
 5. **Upgrade.**
-   - Arcane stacks: `scripts/arcane-deploy.sh <Sycamore|Willow> <project>...` (pull + up, then prints status and
-     running/total counts).
+   - Arcane stacks: `scripts/arcane-deploy.sh <Sycamore|Willow|Racknerd> <project>...` (pull + up, then prints status
+     and running/total counts).
    - Quadlet stacks: `ssh <host> systemctl --user start podman-auto-update.service`, which pulls and restarts
      every unit with `AutoUpdate=registry` and rolls back one that fails to start. Check the result with
      `journalctl --user -u podman-auto-update.service`.
@@ -104,13 +107,15 @@ images:list/read).
    - SSH stacks on sycamore/willow (`docker` is only an interactive alias there):
      `ssh <host> 'export PATH=$HOME/.local/bin:$PATH DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock;
      cd ~/sycamore/<path> && docker-compose pull -q && docker-compose up -d'`
-   - racknerd: `ssh ubuntu@racknerd 'cd ~/<stack> && docker compose pull -q && docker compose up -d'`.
+   - racknerd's `arcaneagent`: `ssh ubuntu@racknerd 'cd ~/sycamore/racknerd/arcaneagent && docker compose pull -q &&
+     docker compose up -d'`. The same works for any racknerd stack if Arcane's deploy fails.
    - If racknerd's pull hits Docker Hub's 429, side-load from samaritan:
      `skopeo copy --override-os linux --override-arch amd64 docker://docker.io/<img> docker-archive:<scratch>/img.tar:<img>`,
      `ssh ubuntu@racknerd docker load < <scratch>/img.tar`, then `docker compose up -d --pull never`. A side-loaded
      image has no registry digest, so `docker-updates.sh` keeps reporting it as `update` until a normal pull.
-   - Bumping a pinned tag means editing the compose file on the host; back it up first (`cp <file>
-     <file>.bak-$(date +%F)`) since racknerd's stacks aren't under git.
+   - Bumping a pinned tag means editing the compose file in this repo on sycamore, committing and pushing, then
+     `git pull` in `~/sycamore` on the stack's host (racknerd pulls with a read-only deploy key) before deploying.
+     racknerd's `netbird/config.yaml`, `dashboard.env` and `proxy.env` are git-ignored and stay on the host.
 
 6. **Verify each stack** before moving to the next: containers up (healthy where a healthcheck exists), no
    `error|fatal|panic` in `logs --since 2m`, version label now matches, and the service answers over HTTP where it
@@ -124,8 +129,8 @@ images:list/read).
      `docs.home.makalila.org` answering 200.
    - Arcane: `systemctl --user is-active arcane.service` and the container is `healthy`; `/api/version` shows the new
      version. After an agent upgrade, `arcane-agent.service` is `active` on willow, its log shows `Agent tunnel
-     connected` with `transport=grpc` (websocket means Traefik's `arcane-grpc` route is broken), and both environments
-     are `online` in `GET /api/agents`. Back up `~/containers/arcane` on each host before a major upgrade, since
+     connected` with `transport=grpc` (websocket means Traefik's `arcane-grpc` route is broken); racknerd's
+     `arcane-agent` container is up with the same log line, and every environment is `online` in `GET /api/agents`. Back up `~/containers/arcane` on each host before a major upgrade, since
      Arcane's database migrations are one-way.
    - On sycamore and willow, no container is stuck in `Created`: `ssh <host> 'podman ps -a --filter status=created
      --format "{{.Names}}"'`. For each one, check its map with `podman inspect <c> --format
