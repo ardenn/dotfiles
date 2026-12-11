@@ -44,7 +44,7 @@ images:list/read).
 - **Quadlet jobs** are one-shot `.container`s with a same-named `.timer` or `.path` and no `AutoUpdate=` (sycamore:
   `pocketid-backup`, `downloads-audit`, `docs-build`, `readeck/autotag`). Neither Arcane nor `podman auto-update` sees
   them, because no compose project or running container holds their image. Each run uses whatever image is local, so
-  upgrading one means pulling its image. `pocketid-backup` shares `pocket-id:v2` with the `pocketid` compose service, so
+  upgrading one means pulling its image. `pocketid-backup` shares `pocket-id:v3` with the `pocketid` compose service, so
   upgrading that stack upgrades the job too. `downloads-audit` and `autotag` share `python:3.13-alpine`, so one pull
   upgrades both.
 - Sequence netbird so the management server (racknerd) is upgraded before the peers on sycamore and willow.
@@ -75,7 +75,7 @@ images:list/read).
      `Image=` lines (e.g. `homer/docs-build.container`'s pandoc) and compare with `gh release list -R <repo>
      --exclude-pre-releases -L 3`. For netbird's stack, also compare with the pins in upstream's
      `infrastructure_files/getting-started.sh`, which is where racknerd's pins came from.
-   - Major-version tags (`manager:v3`, `agent:v3`, `pocket-id:v2`, `immich-server:v3`, …) only update within that
+   - Major-version tags (`manager:v3`, `agent:v3`, `pocket-id:v3`, `immich-server:v3`, …) only update within that
      major. Check `gh release list` for a new major (e.g. `getarcaneapp/arcane`) and treat moving to it as a breaking
      upgrade: read the notes, present the plan and wait for approval.
 
