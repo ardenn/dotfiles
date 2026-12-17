@@ -2,3 +2,5 @@ theme = Monokai Soda
 maximize = true
 background-opacity = 0.98
 shell-integration-features = ssh-env,ssh-terminfo
+split-divider-color = #ffd800
+gtk-custom-css = split.css

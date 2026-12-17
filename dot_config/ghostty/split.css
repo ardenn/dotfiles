@@ -1,0 +1,6 @@
+paned > separator {
+  min-width: 3px;
+  min-height: 3px;
+  background-size: 3px 3px;
+  background-clip: content-box;
+}
