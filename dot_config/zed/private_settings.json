@@ -122,6 +122,17 @@
     "light": "Monokai-og",
     "dark": "Monokai-og",
   },
+  "theme_overrides": {
+    "Monokai-og": {
+      "syntax": {
+        "hint": {
+          "color": "#75715e",
+          "font_weight": 400,
+          "font_style": "italic",
+        },
+      },
+    },
+  },
   "languages": {
     "GraphQL": {
       "preferred_line_length": 120,
@@ -133,8 +144,8 @@
     },
     "Rust": {
       "inlay_hints": {
-        "show_other_hints": true,
-        "show_parameter_hints": true,
+        "show_other_hints": false,
+        "show_parameter_hints": false,
         "show_type_hints": true,
         "show_value_hints": true,
         "show_background": true,
@@ -160,6 +171,11 @@
       "initialization_options": {
         "check": {
           "command": "clippy"
+        },
+        "inlayHints": {
+          "chainingHints": {
+            "enable": false
+          }
         }
       }
     }
