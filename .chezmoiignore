@@ -6,3 +6,7 @@ CLAUDE.md{{ if ne .machineType "workstation" }}
 .local/bin/esp-usb-serial-udev-setup
 .local/bin/probe-rs-udev-setup
 {{ end }}
+{{- /* Each machine owns this file once it exists. This also keeps `chezmoi add ~/.claude` from tracking it. */}}
+{{- if stat (joinPath .chezmoi.homeDir ".claude/settings.json") }}
+.claude/settings.json
+{{- end }}

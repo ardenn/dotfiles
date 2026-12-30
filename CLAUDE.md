@@ -31,6 +31,10 @@ Also exposes `nasHostname`, `nasLanIP` (sycamore's identity/IP), `isFramework`.
 - Verify a live config change actually round-trips through the real mechanism before persisting it to the dotfiles — don't just trust that the mechanism looks structurally correct. This is what caught the Flatpak/dconf gotcha above.
 - Fedora package name gotchas hit so far: `gnupg` → `gnupg2`, `util-linux-user` → `util-linux` (merged upstream), `delta` → `git-delta`, `cockpit-storage` → `cockpit-storaged`, `intel-media-driver` → `libva-intel-media-driver`. `mergerfs` isn't in any Fedora repo at all — install from the upstream GitHub release RPM matching the running Fedora version.
 - Don't write files directly into the chezmoi source tree — edit the real target path (e.g. `~/.zshrc`), then run `chezmoi add <target-path>` so chezmoi infers the right source naming/attributes (`executable_`, `private_`, etc.) itself.
+- `~/.claude/settings.json` is only a starting point for new machines (`create_settings.json`), as Claude Code writes to
+  it and each host has its own auto mode rules. `.chezmoiignore` leaves it out once it exists, so `apply` never changes
+  it and `add` skips it with a warning. Never track a host's `autoMode` section: it describes the homelab, and this repo
+  is public. To change the starting point, edit `create_settings.json` directly.
 - This repo has pre-existing, unrelated pending `run_once` scripts (GNOME config, NFS, tailscale, package installs) that have never been applied on this machine — a bare `chezmoi apply`/`chezmoi diff` with no target shows/runs all of them. Always scope to the specific file being changed (e.g. `chezmoi diff <target-path>`) to avoid triggering them accidentally.
 
 ## Infrastructure reference
