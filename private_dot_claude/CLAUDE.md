@@ -3,6 +3,23 @@
 - Wrap hand-written prose — markdown docs, `CLAUDE.md` files, code comments/docstrings — at up to 120 characters per line, matching the editor's configured wrap guide, rather than hard-wrapping well short of it (e.g. ~75 chars). Applies across all projects, not just wherever the editor setting happens to be visible.
 - Use as few tokens as needed to accomplish a task. For bulk/mechanical work (reformatting many lines, batch edits, running the same transform over many files), prefer a local tool or script that performs the change directly on disk over generating the new content yourself — cheaper, more reliable, and doesn't fill the conversation with large diffs or regenerated file contents. Reach for this whenever a task is mechanical enough that a script could produce the same output deterministically.
 
+## Project notes
+- `~/notes` is my private git repository for tracking my own work: progress, learnings and decisions, with a folder for
+  each project, which the project links to as `my-notes/`. `~/notes/README.md` says which files go there and how to add
+  a project. It doesn't replace your own memory: keep using that for what you need to remember.
+- This is for personal projects only. Never add a work project (`boondocks`, and anything else whose remote is under
+  `namiri-tech` on GitHub), and put nothing about work in `~/notes`. If you can't tell which it is, ask.
+- If the project has the link, read `my-notes/PROGRESS.md` before starting on work that continues from earlier sessions.
+- If it doesn't, add the project the first time there is something worth keeping, such as unfinished work, something I
+  learnt or a decision, and tell me. Don't do it for one-off questions or small fixes.
+- Update the notes when a piece of work is finished or paused. Keep them short, and don't repeat what the code, git
+  history or the project's own docs already say.
+- Re-align the notes with the project after each milestone or release, and when they turn out to be wrong, following
+  "Keeping notes in step" in `~/notes/README.md`.
+- Commit changes to the notes in `~/notes`, straight to `main`, without asking. This is an exception to the rules on
+  branches and commits below. Push only when I ask.
+- Never mention the notes, or copy from them, in a project's commits, PRs or tracked files.
+
 ## Git Branches
 - Name branches `ardenn/<short-kebab-description>` (e.g. `ardenn/ask-digitax-plan`). Create the branch before
   committing whenever you're on the default branch.
