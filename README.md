@@ -83,7 +83,7 @@ sudo mount -a          # after configuring /etc/fstab (see storage reference abo
 sudo exportfs -v       # verify NFS exports
 ```
 
-The storage script (`after_92`) points to `~/sycamore/host/sycamore/` in the homelab repo, which tracks the fstab and
+The storage script (`after_92`) points to `~/homelab/host/sycamore/` in the homelab repo, which tracks the fstab and
 `/etc/exports` entries and installs the rest of the host's root-level config. Adjust disk IDs and subnets for your
 hardware before running `mount -a`.
 

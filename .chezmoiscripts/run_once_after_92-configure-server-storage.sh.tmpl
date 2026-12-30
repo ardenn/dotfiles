@@ -7,7 +7,7 @@ BLUE='\033[0;34m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'
 info()   { printf "     ${BLUE}→${RESET}  %s\n" "$1"; }
 warn()   { printf "     ${YELLOW}⚠${RESET}  %s\n" "$1"; }
 
-HOST_DIR="$HOME/sycamore/host/{{ .chezmoi.hostname }}"
+HOST_DIR="$HOME/homelab/host/{{ .chezmoi.hostname }}"
 
 printf "\n"
 printf "  ${CYAN}┌───────────────────────────────────────────────────┐${RESET}\n"
@@ -18,7 +18,7 @@ warn "Storage and root-level host config live in the homelab repo, not here."
 warn "fstab and exports name the disks and subnets, so they're merged by hand."
 printf "\n"
 
-info "1. Clone the homelab repo to ~/sycamore if it isn't there yet."
+info "1. Clone the homelab repo to ~/homelab if it isn't there yet."
 info "2. Create mount points:  sudo mkdir -p /mnt/disk1 /mnt/disk2 /mnt/storage"
 info "3. Merge ${HOST_DIR}/etc/fstab and etc/exports into /etc, adjusting disk IDs"
 printf "        (ls -l /dev/disk/by-id/) and subnets for the hardware.\n"

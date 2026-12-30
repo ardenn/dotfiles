@@ -9,9 +9,9 @@ Hosts and how each is managed:
 
 | Host | Runtime | Stacks | Check | Upgrade |
 |---|---|---|---|---|
-| sycamore | rootless podman + compose CLI | `~/sycamore/<stack>` | Arcane API (env `Sycamore`) | Arcane API, except Quadlet stacks (`traefik`, `arcane`) and Quadlet jobs |
-| willow | rootless podman + compose CLI | `~/sycamore/willow/<stack>` | Arcane API (env `Willow`) | Arcane API, except Quadlet stacks (`arcaneagent`) |
-| racknerd | rootless Docker (`ssh ubuntu@racknerd`) | `~/sycamore/racknerd/<stack>` | Arcane API (env `Racknerd`) | Arcane API, except `arcaneagent` |
+| sycamore | rootless podman + compose CLI | `~/homelab/<stack>` | Arcane API (env `Sycamore`) | Arcane API, except Quadlet stacks (`traefik`, `arcane`) and Quadlet jobs |
+| willow | rootless podman + compose CLI | `~/homelab/willow/<stack>` | Arcane API (env `Willow`) | Arcane API, except Quadlet stacks (`arcaneagent`) |
+| racknerd | rootless Docker (`ssh ubuntu@racknerd`) | `~/homelab/racknerd/<stack>` | Arcane API (env `Racknerd`) | Arcane API, except `arcaneagent` |
 
 Scripts live in `scripts/` next to this file and run from samaritan. They read the Arcane API key from
 `~/.config/arcane/api-key` (perms: environments:list, image-updates:check/read, projects:list/read/deploy,
@@ -38,7 +38,7 @@ images:list/read).
     re-enrolment), the user generates a new enrolment token in the Arcane UI and puts it in that host's agent `.env`
     as `ARCANE_AGENT_TOKEN`.
     Don't create tokens through the API yourself.
-- **Quadlet stacks** (`<stack>/*.container`, run with `~/sycamore/quadlet.sh`) are invisible to Arcane's update
+- **Quadlet stacks** (`<stack>/*.container`, run with `~/homelab/quadlet.sh`) are invisible to Arcane's update
   check and are upgraded by `podman auto-update`. `podman-auto-update.timer` stays disabled so nothing updates before
   its release notes are read.
 - **Quadlet jobs** are one-shot `.container`s with a same-named `.timer` or `.path` and no `AutoUpdate=` (sycamore:
@@ -51,7 +51,7 @@ images:list/read).
 - **If `gluetun` needs recreating** (image update or config change), don't use Arcane for the `arr` stack: several
   services share gluetun's network namespace, so podman refuses to remove it and compose leaves it half-renamed
   (`<id>_gluetun`) with the VPN-routed services down. Use SSH `docker-compose down && docker-compose up -d` in
-  `~/sycamore/arr` instead, then confirm gluetun logs a public IP.
+  `~/homelab/arr` instead, then confirm gluetun logs a public IP.
 - **At most one `userns_mode: keep-id` service per stack.** Podman's Docker API gives all but one of several
   `keep-id` containers created in one deployment a one-entry ID map, and they sit in `Created` with `crun: mount
   devpts to dev/pts: Invalid argument`. Restarting reuses the bad map. If a compose change adds a second one, flag it;
@@ -105,15 +105,15 @@ images:list/read).
      push, `git pull` on the host and pull the new image; pulling on sycamore also triggers `docs-build`.
    - SSH stacks on sycamore/willow (`docker` is only an interactive alias there):
      `ssh <host> 'export PATH=$HOME/.local/bin:$PATH DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock;
-     cd ~/sycamore/<path> && docker-compose pull -q && docker-compose up -d'`
-   - racknerd's `arcaneagent`: `ssh ubuntu@racknerd 'cd ~/sycamore/racknerd/arcaneagent && docker compose pull -q &&
+     cd ~/homelab/<path> && docker-compose pull -q && docker-compose up -d'`
+   - racknerd's `arcaneagent`: `ssh ubuntu@racknerd 'cd ~/homelab/racknerd/arcaneagent && docker compose pull -q &&
      docker compose up -d'`. The same works for any racknerd stack if Arcane's deploy fails.
    - If racknerd's pull hits Docker Hub's 429, side-load from samaritan:
      `skopeo copy --override-os linux --override-arch amd64 docker://docker.io/<img> docker-archive:<scratch>/img.tar:<img>`,
      `ssh ubuntu@racknerd docker load < <scratch>/img.tar`, then `docker compose up -d --pull never`. A side-loaded
      image has no registry digest, so `docker-updates.sh` keeps reporting it as `update` until a normal pull.
    - Bumping a pinned tag means editing the compose file in this repo on sycamore, committing and pushing, then
-     `git pull` in `~/sycamore` on the stack's host (racknerd pulls with a read-only deploy key) before deploying.
+     `git pull` in `~/homelab` on the stack's host (racknerd pulls with a read-only deploy key) before deploying.
      racknerd's `netbird/config.yaml`, `dashboard.env` and `proxy.env` are git-ignored and stay on the host.
 
 6. **Verify each stack** before moving to the next: containers up (healthy where a healthcheck exists), no
@@ -136,7 +136,7 @@ images:list/read).
      '{{json .HostConfig.IDMappings}}'`: a lone `1000:0:1` entry is the `keep-id` bug above. Recreate the affected
      services one at a time over SSH (`docker-compose up -d --force-recreate --no-deps <service>`), which gives them a
      full map.
-   - Nothing new under `~/containers`, `~/sycamore` or `/mnt/storage` (sycamore) is owned by anyone but `rodgers`,
+   - Nothing new under `~/containers`, `~/homelab` or `/mnt/storage` (sycamore) is owned by anyone but `rodgers`,
      apart from `~/containers/databasus`: `find <path> -path ~/containers/databasus -prune -o ! -user rodgers -print`.
      A hit usually means an image now runs as a non-root user; switch it to root inside or `keep-id`.
 
