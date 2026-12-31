@@ -22,11 +22,13 @@ set -e
 # ── self-running steps ────────────────────────────────────────────────────────
 
 {{- if eq .machineType "workstation" }}
-step 1 "Configuring Bluetooth fast connect & auto-reconnect"
-sudo tee -a /etc/bluetooth/main.conf <<< "FastConnectable=true"
-sudo tee -a /etc/bluetooth/main.conf <<< "ReconnectAttempts=7"
-sudo tee -a /etc/bluetooth/main.conf <<< "ReconnectIntervals=1,2,4,8,16,32,64"
-ok "Bluetooth reconnect settings applied"
+step 1 "Configuring Bluetooth fast connect"
+# bluetoothd ignores FastConnectable outside [General].
+sudo sed -i -E \
+    -e '/^(FastConnectable|ReconnectAttempts|ReconnectIntervals)=/d' \
+    -e '/^\[General\]/a FastConnectable=true' \
+    /etc/bluetooth/main.conf
+ok "Bluetooth fast connect enabled"
 
 step 2 "Installing Ghostty themes"
 GHOSTTY_THEMES_DIR="$HOME/.config/ghostty/themes"
